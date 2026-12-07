@@ -23,61 +23,27 @@ jobs:
       pull-requests: read
       issues: read
       id-token: write
-      actions: read
+      actions: read # Required for Claude to read CI results on PRs
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
-      - name: Prepare Environment
-        run: |
-          curl -fsSL https://bun.sh/install | bash
-          mkdir -p $HOME/.claude-code-router
-          cat << EOF > $HOME/.claude-code-router/config.json
-          {
-            "log": true,
-            "NON_INTERACTIVE_MODE": true,
-            "APIKEY": "any-key",
-            "Providers": [                                                                    
-                    {                                                                               
-                      "name": "ollama",                                                             
-                      "baseUrl": "https://ollama.com/v1",                                           
-                      "apiKey": "${{ secrets.OLLAMA_API_KEY }}",                                    
-                      "models": ["minimax-m2.5:cloud"]                                              
-                    }                                                                               
-                  ],                                                                                
-                  "Router": {                                                                       
-                    "default": "ollama,minimax-m2.5:cloud"
-                  }   
-          }
-          EOF
-        shell: bash
-
-      - name: Start Claude Code Router
-        run: |
-          nohup ~/.bun/bin/bunx @musistudio/claude-code-router@2.0.0 start &
-          sleep 5
-        shell: bash
 
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
-        env:
-          ANTHROPIC_BASE_URL: http://localhost:3456
         with:
-          anthropic_api_key: "any-string-is-ok"
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+
+          # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |
             actions: read
-          # Pass custom instructions via prompt (appended to the user's prompt)
-          prompt: |
-            The project is already set up with all dependencies installed.
-            The server is already running at localhost:3000. Logs from it
-            are being written to logs.txt. If needed, you can query the
-            db with the 'sqlite3' cli. If needed, use the mcp__playwright
-            set of tools to launch a browser and interact with the app.
 
-          # Pass MCP config and allowed_tools via claude_args
-          claude_args: >-
-            --print
-            --allowed-tools Bash(npm:*),Bash(sqlite3:*),mcp__playwright__browser_snapshot,mcp__playwright__browser_click,mcp__playwright__browser_type,mcp__playwright__browser_navigate,mcp__playwright__browser_fill_form,mcp__playwright__browser_select_option,mcp__playwright__browser_hover,mcp__playwright__browser_drag,mcp__playwright__browser_take_screenshot,mcp__playwright__browser_network_requests,mcp__playwright__browser_evaluate,mcp__playwright__browser_resize,mcp__playwright__browser_tabs,mcp__playwright__browser_wait_for,mcp__playwright__browser_handle_dialog,mcp__playwright__browser_install,mcp__playwright__browser_file_upload,mcp__playwright__browser_press_key,mcp__playwright__browser_navigate_back,mcp__playwright__browser_console_messages,mcp__playwright__browser_close
+          # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
+          # prompt: 'Update the pull request description to include a summary of changes.'
+
+          # Optional: Add claude_args to customize behavior and configuration
+          # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
+          # or https://code.claude.com/docs/en/cli-reference for available options
+          # claude_args: '--allowed-tools Bash(gh pr *)'
