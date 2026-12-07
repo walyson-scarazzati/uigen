@@ -512,5 +512,5 @@ export function getLanguageModel() {
     return new MockLanguageModel("mock-claude-3-5-sonnet");
   }
 
-  return anthropic("claude-3-7-sonnet-latest");
+  return anthropic("claude-sonnet-5-5");
 }
